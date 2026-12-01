@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<modification>
+    <name>PayPing Gateway for OpenCart 3</name>
+    <code>payping</code>
+    <version>1.0.0</version>
+    <author>PayPing PHP Team</author>
+    <link>https://payping.io/</link>
+</modification>
