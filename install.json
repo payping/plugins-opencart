@@ -1,6 +1,6 @@
 {
   "name": "PayPing Gateway for opencart",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "PayPing PHP Team",
   "link": "https://payping.io/",
   "type": "payment",

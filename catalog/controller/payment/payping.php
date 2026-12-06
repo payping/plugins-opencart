@@ -49,6 +49,10 @@ class Payping extends \Opencart\System\Engine\Controller {
 			} else {
 				$amount = $this->getAmount($order_info);
 
+				// Per-payment secret bound to the return URL, so only the buyer
+				// holding the link can reach the callback page
+				$return_token = bin2hex(random_bytes(16));
+
 				$payment = $this->model_extension_payping_payment_order->getPayment($order_id);
 
 				// Reuse the stored payment code unless the order total changed
@@ -72,7 +76,7 @@ class Payping extends \Opencart\System\Engine\Controller {
 
 				$dataSend = [
 					'amount'       => $amount,
-					'returnUrl'    => $this->url->link('extension/payping/payment/payping.callback', 'payping_order_id=' . $order_id . '&language=' . $this->config->get('config_language'), true),
+					'returnUrl'    => $this->url->link('extension/payping/payment/payping.callback', 'payping_order_id=' . $order_id . '&payping_token=' . $return_token . '&language=' . $this->config->get('config_language'), true),
 					'payerName'    => $order_info['firstname'] . ' ' . $order_info['lastname'],
 					'payerIdentity' => $order_info['email'] ?? '',
 					'description'  => $this->language->get('text_order_no') . $order_info['order_id'],
@@ -89,7 +93,7 @@ class Payping extends \Opencart\System\Engine\Controller {
 						$body = json_decode($response['body'], true);
 
 						if (!empty($body['paymentCode'])) {
-							$this->model_extension_payping_payment_order->addPayment($order_id, $body['paymentCode'], $amount);
+							$this->model_extension_payping_payment_order->addPayment($order_id, $body['paymentCode'], $amount, $return_token);
 
 							$this->logEvent($order_id, $order_info, sprintf($this->language->get('log_created'), $body['paymentCode'], number_format($amount)));
 
@@ -150,6 +154,14 @@ class Payping extends \Opencart\System\Engine\Controller {
 
 		// No active PayPing payment on this order
 		if (empty($payment['payment_code'])) {
+			$this->response->redirect($this->url->link('checkout/cart', 'language=' . $this->config->get('config_language'), true));
+
+			return;
+		}
+
+		// The callback must carry the per-payment secret of this order; requests
+		// without it are dropped before any state change or render
+		if (empty($payment['return_token']) || !hash_equals($payment['return_token'], (string)($this->request->get['payping_token'] ?? ''))) {
 			$this->response->redirect($this->url->link('checkout/cart', 'language=' . $this->config->get('config_language'), true));
 
 			return;
@@ -486,7 +498,7 @@ class Payping extends \Opencart\System\Engine\Controller {
 				'cache-control: no-cache',
 				'content-type: application/json',
 				'X-Platform: OpenCart',
-				'X-Platform-Version: 2.0.0'
+				'X-Platform-Version: 2.0.1'
 			]
 		]);
 

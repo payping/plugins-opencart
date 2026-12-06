@@ -933,7 +933,7 @@ HTML;
 			'cache-control: no-cache',
 			'content-type: application/json',
 			'X-Platform: OpenCart',
-			'X-Platform-Version: 2.0.0'
+			'X-Platform-Version: 2.0.1'
 		];
 
 		$options = [

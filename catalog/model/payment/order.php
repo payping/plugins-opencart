@@ -17,8 +17,28 @@ class Order extends \Opencart\System\Engine\Model {
 		return [];
 	}
 
-	public function addPayment(int $order_id, string $payment_code, int $amount): void {
-		$this->db->query("INSERT INTO `" . DB_PREFIX . "payping_order` SET `order_id` = '" . (int)$order_id . "', `payment_code` = '" . $this->db->escape($payment_code) . "', `amount` = '" . (int)$amount . "', `date_added` = NOW(), `date_modified` = NOW() ON DUPLICATE KEY UPDATE `payment_code` = '" . $this->db->escape($payment_code) . "', `amount` = '" . (int)$amount . "', `date_modified` = NOW()");
+	// File-only upgrades never re-run the admin installer, so the schema is
+	// healed lazily before the first write
+	private function ensureSchema(): void {
+		static $ready = false;
+
+		if ($ready) {
+			return;
+		}
+
+		$query = $this->db->query("SHOW COLUMNS FROM `" . DB_PREFIX . "payping_order` LIKE 'return_token'");
+
+		if (!isset($query->num_rows) || !$query->num_rows) {
+			$this->db->query("ALTER TABLE `" . DB_PREFIX . "payping_order` ADD COLUMN `return_token` VARCHAR(64) NOT NULL DEFAULT ''");
+		}
+
+		$ready = true;
+	}
+
+	public function addPayment(int $order_id, string $payment_code, int $amount, string $return_token): void {
+		$this->ensureSchema();
+
+		$this->db->query("INSERT INTO `" . DB_PREFIX . "payping_order` SET `order_id` = '" . (int)$order_id . "', `payment_code` = '" . $this->db->escape($payment_code) . "', `amount` = '" . (int)$amount . "', `return_token` = '" . $this->db->escape($return_token) . "', `date_added` = NOW(), `date_modified` = NOW() ON DUPLICATE KEY UPDATE `payment_code` = '" . $this->db->escape($payment_code) . "', `amount` = '" . (int)$amount . "', `return_token` = '" . $this->db->escape($return_token) . "', `date_modified` = NOW()");
 	}
 
 	public function editPayment(int $order_id, array $data): void {
